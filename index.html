@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d1420">
+<title>Plancia camper</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg">
+<meta name="claude:search" content="App di prova in italiano per controllare un camper dal browser: batteria servizi, serbatoio dell'acqua, DC-DC, caricabatterie 220 V e riscaldatore. Il riscaldatore si può collegare via Bluetooth da Chrome su Android; gli altri dati sono di esempio, con un simulatore a cursori. Aspetto notturno con un camper illustrato; plancia domotica, camper dashboard.">
+<style>
+:root{--ink:#f5f3ee;--dim:#b4b9c4;--card:rgba(24,27,38,.80);--in:rgba(255,255,255,.065);--line:rgba(255,255,255,.12);
+--ok:#5fd68a;--warn:#ffc94d;--bad:#ff7b6b;--heat:#ff9d4d}
+body{color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#0d1420;color:var(--ink);font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-tap-highlight-color:transparent}
+#scene{position:fixed;top:0;left:0;width:100%;height:100%}
+#photo{position:fixed;top:0;left:0;width:100%;height:100%;background:center/cover no-repeat;display:none}
+main{position:relative;min-height:100%;padding:18px;display:grid;gap:16px;grid-template-columns:minmax(0,43fr) minmax(0,57fr);grid-template-rows:auto 1fr auto}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px}
+#left{grid-row:1/4;display:grid;gap:12px;grid-template-rows:auto 1.35fr 1fr 1fr}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h1{font-size:24px;font-weight:700}
+h2{font-size:14px;font-weight:600;color:var(--dim)}
+.cell{background:var(--in);border-radius:18px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+.tank{width:78px;height:104px;flex:none}.wave{animation:w 5s linear infinite}@keyframes w{to{transform:translateX(-40px)}}
+@media (prefers-reduced-motion:reduce){.wave{animation:none}}
+input[type=range]{accent-color:var(--ok);padding:0!important;height:44px!important;border:0!important;background:none!important}
+.tog{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--ink)}.tog input{width:24px!important;height:24px!important;margin:0!important;accent-color:var(--ok)}
+.hh{flex-wrap:nowrap}.ht{flex:1;min-width:0}#bt{min-height:48px;font-size:15px}
+.num{font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.xl{font-size:68px}.lg{font-size:36px}.md{font-size:24px}
+.unit{font-size:.5em;font-weight:500;color:var(--dim);margin-left:4px}
+.sub{font-size:15px;color:var(--dim);line-height:1.35;font-variant-numeric:tabular-nums}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.batt{width:62px;height:104px;flex:none}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.heat{color:var(--heat)}
+#top{display:flex;justify-content:flex-end;gap:12px;align-items:stretch}
+#top .panel{padding:14px 18px}
+#temp{min-width:190px}
+#stat{display:flex;align-items:center;gap:12px}
+#link{font-size:15px;display:flex;align-items:center;gap:8px}
+#link i{width:10px;height:10px;border-radius:50%;background:var(--dim)}
+#link.on i{background:var(--ok)}#link.demo i{background:var(--warn)}#link.off i{background:var(--bad)}
+button,input,select{font:inherit;color:inherit}
+button{min-height:54px;border-radius:15px;border:1px solid var(--line);background:rgba(255,255,255,.09);font-size:17px;font-weight:600;padding:0 16px;cursor:pointer}
+button:active:not(:disabled){background:rgba(255,255,255,.22)}
+button:disabled{opacity:.38;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+#gear{min-height:48px;width:48px;padding:0;display:grid;place-items:center}
+#heater{grid-column:2;grid-row:3;display:grid;gap:14px}
+.vals{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.vals .sub{margin-bottom:6px}
+.ctl{display:grid;grid-template-columns:1.25fr 1.25fr 64px minmax(80px,1fr) 64px;gap:10px;align-items:center}
+#on{background:#b8521a;border-color:#d8712f}
+.step{font-size:28px;padding:0}
+#set{text-align:center}
+.seg{display:flex;background:var(--in);border-radius:13px;padding:4px}
+.seg button{min-height:44px;font-size:15px;border:0;background:none;color:var(--dim)}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.17);color:var(--ink)}
+#msg:empty{display:none}
+dialog{margin:auto;border:1px solid var(--line);border-radius:24px;background:#1a1e2a;color:var(--ink);padding:24px;width:min(560px,92vw);max-height:92vh;overflow:auto}
+dialog::backdrop{background:rgba(5,8,14,.7)}
+dialog h3{font-size:21px;margin-bottom:10px}
+dialog p{color:var(--dim);line-height:1.45;margin-bottom:16px}
+label{display:block;font-size:15px;color:var(--dim);margin-bottom:12px}
+dialog input,dialog select{width:100%;height:48px;margin-top:6px;border-radius:12px;border:1px solid var(--line);background:#0f131c;padding:0 12px;font-size:16px;color:var(--ink)}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:8px}
+details{margin-bottom:14px}summary{padding:12px 0;cursor:pointer}
+@media (max-height:760px) and (min-width:900px){main{padding:12px;gap:12px}.panel{padding:13px}.cell{padding:12px}.xl{font-size:54px}.lg{font-size:30px}.batt{height:80px;width:48px}.tank{height:80px;width:56px}#heater{gap:10px}}
+@media (max-width:899px){#temp{flex:none}#stat{flex:1;justify-content:space-between}main{display:flex;flex-direction:column}#left{order:2}#heater{order:3}#top{justify-content:space-between}#temp{min-width:0}
+.ctl{grid-template-columns:64px 1fr 64px}.ctl #on{grid-column:1/4}.ctl #off{grid-column:1/4}.vals{grid-template-columns:1fr 1fr}.xl{font-size:46px}.batt{width:40px;height:68px}.tank{width:46px;height:68px}.space,#scene g:last-of-type{display:none}main>*,#heater>*{min-width:0}#heater{grid-template-columns:minmax(0,1fr)}#heater>.row{flex-wrap:wrap}.seg{width:100%}.seg button{flex:1}}
+.hero .row{align-items:flex-start}
+@media (max-width:480px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<svg id="scene" viewBox="0 0 1280 800" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a33"/><stop offset=".62" stop-color="#3c4266"/><stop offset="1" stop-color="#b0705c"/></linearGradient></defs>
+<rect width="1280" height="800" fill="url(#sky)"/>
+<g fill="#fff"><circle cx="560" cy="70" r="1.6"/><circle cx="640" cy="180" r="1.3"/><circle cx="720" cy="60" r="1.8"/><circle cx="800" cy="210" r="1.2"/><circle cx="900" cy="170" r="1.7"/><circle cx="1040" cy="190" r="1.4"/><circle cx="1180" cy="215" r="1.8"/><circle cx="590" cy="270" r="1.4"/><circle cx="1240" cy="160" r="1.3"/></g>
+<path d="M0 470 160 350 300 430 470 300 640 420 800 320 960 430 1110 340 1280 440V800H0Z" fill="#2a3150"/>
+<path d="M0 520 220 450 480 500 760 440 1010 490 1280 450V800H0Z" fill="#1c233b"/>
+<rect y="535" width="1280" height="265" fill="#161a28"/>
+<g transform="translate(690 222)">
+<ellipse cx="270" cy="286" rx="290" ry="13" fill="#0b0e17"/>
+<path d="M20 60Q22 20 70 18H500Q522 18 522 42V244H112V104H42Q18 98 20 60Z" fill="#e9e2d2"/>
+<path d="M112 104 66 168 22 186Q10 194 10 214V244H140V104Z" fill="#e9e2d2"/>
+<path d="M104 116 74 166H128V116Z" fill="#26304a"/>
+<path d="M112 188H522V204H112Z" fill="#b8521a"/><path d="M10 226H522V250H10Z" fill="#55586a"/>
+<rect x="190" y="74" width="112" height="62" rx="9" fill="#ffd58a"/><path d="M246 74V136" stroke="#b98b4b" stroke-width="4"/>
+<rect x="48" y="42" width="72" height="32" rx="8" fill="#ffd58a"/>
+<rect x="350" y="62" width="66" height="176" rx="8" fill="#ddd4c0" stroke="#a79d88" stroke-width="3"/><rect x="363" y="78" width="40" height="46" rx="6" fill="#ffd58a"/><circle cx="404" cy="156" r="4" fill="#55586a"/>
+<circle cx="17" cy="208" r="8" fill="#fff0bd"/><rect x="514" y="196" width="8" height="24" fill="#d84b3c"/>
+<g fill="#10131d"><circle cx="82" cy="250" r="34"/><circle cx="446" cy="250" r="34"/></g><g fill="#8b8f9e"><circle cx="82" cy="250" r="15"/><circle cx="446" cy="250" r="15"/></g>
+</g></svg>
+<div id="photo"></div>
+<main>
+<section id="left" class="panel">
+ <div class="head"><h1 id="name">Il mio camper</h1><span class="sub">Dati di esempio</span></div>
+ <div class="hero">
+  <div class="cell"><div class="row"><div><h2>Batteria servizi</h2><div class="num xl" id="soc" style="margin-top:12px"></div></div>
+  <svg class="batt" viewBox="0 0 62 104" aria-hidden="true"><rect x="20" y="1" width="22" height="9" rx="3" fill="#c9ccd6"/><rect x="3" y="10" width="56" height="91" rx="11" fill="none" stroke="#c9ccd6" stroke-width="4"/><rect id="fill" x="10" width="42" rx="5"/></svg></div>
+  <div class="sub"><div id="bdir"></div><div id="bva"></div></div></div>
+ <div class="cell"><div class="row"><div><h2>Acqua</h2><div class="num lg" id="wat" style="margin-top:12px"></div></div>
+  <svg class="tank" viewBox="0 0 78 104" aria-hidden="true"><defs><clipPath id="tc"><rect x="6" y="14" width="66" height="84" rx="13"/></clipPath></defs>
+  <g clip-path="url(#tc)"><g id="wl"><path class="wave" d="M0 4Q10 -2 20 4T40 4T60 4T80 4T100 4T120 4V110H0Z" fill="#3aa0e8"/></g></g>
+  <rect x="4" y="12" width="70" height="88" rx="15" fill="none" stroke="#c9ccd6" stroke-width="4"/><rect x="26" y="2" width="26" height="9" rx="3" fill="#c9ccd6"/>
+  <path d="M60 34h10M64 56h6M60 78h10" stroke="#c9ccd6" stroke-width="3"/></svg></div>
+  <div class="sub"><div id="wst"></div><div id="wlt"></div></div></div>
+ </div>
+ <div class="two">
+  <div class="cell"><h2>Consumi (stima)</h2><div class="num lg" id="load"></div><div class="sub">Utenze a 12 V</div></div>
+  <div class="cell"><h2>Bilancio batteria</h2><div class="num lg" id="net"></div><div class="sub" id="netd"></div></div>
+ </div>
+ <div class="two">
+  <div class="cell"><h2>DC-DC da motore</h2><div class="num lg" id="dcw"></div><div class="sub"><div id="dcs"></div><div id="dcv"></div></div></div>
+  <div class="cell"><h2>Caricabatterie 220 V</h2><div class="num lg" id="acw"></div><div class="sub"><div id="acs"></div><div id="acv"></div></div></div>
+ </div>
+</section>
+<section id="top">
+ <div class="panel" id="temp"><h2>Cellula</h2><div class="num lg" id="room" style="margin-top:8px"></div></div>
+ <div class="panel" id="stat"><span id="link" class="demo"><i></i><b>Prova, dati di esempio</b></span>
+ <button id="gear" aria-label="Impostazioni"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></div>
+</section>
+<div class="space"></div>
+<section id="heater" class="panel">
+ <div class="row hh"><div class="ht"><h2 id="hn">Riscaldatore</h2><div class="num md" id="hst" style="margin-top:7px"></div></div><button id="bt">Collega</button>
+ <div class="seg" role="group" aria-label="Regolazione"><button id="mL">Potenza</button><button id="mT">Temperatura</button></div></div>
+ <div class="vals"><div><div class="sub">Ambiente</div><div class="num md" id="hr"></div></div><div><div class="sub">Scambiatore</div><div class="num md" id="hc"></div></div><div><div class="sub">Alimentazione</div><div class="num md" id="hv"></div></div><div><div class="sub">Errori</div><div class="num md" id="he"></div></div></div>
+ <div class="ctl"><button id="on">Accendi</button><button id="off">Spegni</button><button class="step" id="dn" aria-label="Diminuisci">−</button><div id="set"><div class="sub" id="setl"></div><div class="num md" id="setv"></div></div><button class="step" id="up" aria-label="Aumenta">+</button></div>
+ <div class="sub" id="msg" role="status"></div>
+</section>
+</main>
+<dialog id="ask"><h3>Accendere il riscaldatore?</h3><p>Controlla che scarico e bocchette siano liberi e che il camper non sia in un luogo chiuso.</p><div class="acts"><button id="askN">Annulla</button><button id="askY">Accendi ora</button></div></dialog>
+<dialog id="cfg"><h3>Impostazioni</h3>
+<label>Nome del camper<input id="cName" maxlength="24"></label>
+<label>Capacità serbatoio acqua (litri)<input id="cCap" type="number" inputmode="numeric" min="5" max="500"></label>
+<label>Foto di sfondo<input id="cPic" type="file" accept="image/*" style="padding:10px"></label>
+<button id="cNoPic">Torna al disegno</button>
+<label>PIN Bluetooth del riscaldatore<input id="cPin" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+<label class="tog"><input id="cWake" type="checkbox">Tieni lo schermo acceso</label>
+<h3 style="margin-top:24px">Simulatore</h3><p>Cambia i valori di esempio per vedere come reagisce la plancia. Non tocca il riscaldatore vero.</p>
+<label>Batteria: <b id="oS"></b><input id="xS" type="range" min="0" max="100"></label>
+<label>Acqua: <b id="oW"></b><input id="xW" type="range" min="0" max="100"></label>
+<label class="tog"><input id="xM" type="checkbox">Motore acceso</label>
+<label class="tog"><input id="xR" type="checkbox">Collegato alla 220 V</label>
+<label class="tog"><input id="xE" type="checkbox">Errore del riscaldatore</label>
+<div class="sub" id="cMsg" role="status"></div>
+<div class="acts"><button id="cX">Chiudi</button></div></dialog>
+<script src="heater.js"></script>
+<script>{
+const $=i=>document.getElementById(i);
+const load=(k,d)=>{try{return Object.assign({},d,JSON.parse(localStorage.getItem('camper.'+k)))}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem('camper.'+k,JSON.stringify(v));return true}catch(e){return false}};
+const cfg=load('prova',{name:'Il mio camper',cap:100,pin:'1234',wake:false});
+
+/* ---------- DATI ----------
+   read() restituisce le misure (null = non raggiungibile). Il riscaldatore è reale
+   quando real=true; batteria, acqua, DC-DC e caricabatterie sono ancora simulati. */
+let real=false,pend=null,draft=null,draftT;
+const H=new Heater(()=>{if(H.status==='connecting')real=true;draw()},()=>+cfg.pin);
+const PH={0:'off',1:'start',2:'start',3:'run',4:'cool',6:'vent'};
+function realHeater(){
+ if(!H.fresh)return null;const s=H.s;
+ return{step:PH[s.step]||'other',mode:s.mode===2?'temp':s.mode===1?'level':'none',level:s.level,target:s.target,room:s.room,case:s.case,v:s.v,max:s.maxLevel||10,error:s.error?'E'+String(s.error).padStart(2,'0'):null};
+}
+const sim={soc:74,water:62,motor:false,mains:false,error:false,step:'run',mode:'level',level:2,target:21,room:23};
+function read(){
+ const v=13.11,load=68,full=sim.soc>=100;
+ const dc=sim.motor?{on:true,state:full?'Mantenimento':'Carica rapida',w:full?70:520,vin:14.1}:{on:false,state:'Spento',w:0,vin:12.62};
+ const ac=sim.mains?{state:full?'Mantenimento':'Carica rapida',v:13.8,w:full?70:380}:null;
+ const net=dc.w+(ac?ac.w:0)-load,bv=net>0?13.6:v;
+ return{battery:{soc:sim.soc,v:bv,a:net/bv,w:net},load,water:{pct:sim.water},dc,ac,
+  heater:real?realHeater():{max:10,step:sim.step,mode:sim.mode,level:sim.level,target:sim.target,room:sim.room,case:{off:24,cool:92,start:48,run:138}[sim.step],v:bv,error:sim.error?'E08':null}};
+}
+let stepT;
+async function command(c,x){
+ if(real){
+  if(!H.fresh){say('Riscaldatore non raggiungibile: comando non inviato.');return}
+  if(c==='on'||c==='off'){const me=pend={on:c==='on'};say('Comando inviato, attendo conferma dal riscaldatore…');draw();
+   setTimeout(()=>{if(pend===me){pend=null;say('Nessuna conferma dal riscaldatore. Controlla il pannello a parete.');draw()}},30000);
+   if(!await H.power(me.on)&&pend===me)say('Il riscaldatore non ha risposto. Controlla il pannello a parete.')}
+  else if(!await(c==='mode'?H.setMode(x==='level'?1:2):H.setValue(x)))say('Regolazione non confermata: controlla il valore sul pannello.');else say('');
+  return draw();
+ }
+ if(c==='on'){sim.step='start';clearTimeout(stepT);stepT=setTimeout(()=>{sim.step='run';draw()},5000)}
+ if(c==='off'){sim.step='cool';clearTimeout(stepT);stepT=setTimeout(()=>{sim.step='off';if(!real)say('');draw()},6000)}
+ if(c==='mode')sim.mode=x;
+ if(c==='set')sim[sim.mode==='level'?'level':'target']=x;
+}
+/* ---------- DISEGNO ---------- */
+const f=(n,d=0)=>n==null?'–':n.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d}).replace('-','−');
+const put=(e,n,u,d=0)=>{const x=$(e);x.textContent=f(n,d);if(n!=null){const s=document.createElement('span');s.className='unit';s.textContent=u;x.append(s)}};
+const tone=p=>p==null?'':p<20?'bad':p<35?'warn':'';
+const STEP={off:'Spento',start:'Accensione in corso',run:'In funzione',cool:'Raffreddamento',vent:'Ventilazione',other:'Fase sconosciuta'};
+const LINK={idle:'Non collegato',connecting:'Collegamento…',lost:'Collegamento perso, riprovo…',on:'In attesa di dati…'};
+const COOL='Spegnimento in corso: non togliere corrente finché la ventola gira.';
+const say=t=>$('msg').textContent=t;
+function draw(){
+ const d=read(),b=d.battery,h=d.heater;$('name').textContent=cfg.name||'Il mio camper';
+ put('soc',b.soc,'%');$('soc').className='num xl '+tone(b.soc);
+ const y=b.soc*.77;$('fill').setAttribute('height',y);$('fill').setAttribute('y',94-y);$('fill').style.fill=`var(--${tone(b.soc)||'ok'})`;
+ $('bdir').textContent=b.a>.1?'In carica':b.a<-.1?'In scarica':'A riposo';$('bva').textContent=f(b.v,2)+' V · '+f(b.a,1)+' A';
+ const w=d.water?d.water.pct:null;put('wat',w,'%');$('wat').className='num lg '+tone(w);
+ $('wl').setAttribute('transform',`translate(0 ${98-.84*(w||0)-(w?2:-4)})`);
+ $('wst').textContent=w==null?'Non raggiungibile':w<20?'Quasi vuoto':w<35?'Livello basso':'Livello buono';
+ $('wlt').textContent=w==null?'':f(w*cfg.cap/100)+' di '+f(cfg.cap)+' litri';
+ put('load',d.load,'W');put('net',b.w,'W');$('net').className='num lg '+(b.w>1?'ok':'');$('netd').textContent=b.w>1?'Entra in batteria':'Esce dalla batteria';
+ put('dcw',d.dc?d.dc.w:null,'W');$('dcs').textContent=d.dc?d.dc.state:'Non raggiungibile';$('dcv').textContent=d.dc?'Motore '+f(d.dc.vin,2)+' V':'';
+ put('acw',d.ac?d.ac.w:null,'W');$('acs').textContent=d.ac?d.ac.state:'Non collegato';$('acv').textContent=d.ac?f(d.ac.v,2)+' V':'';
+ drawHeater(h); $('oS').textContent=b.soc+'%';$('oW').textContent=sim.water+'%';
+}
+function drawHeater(h){
+ const dec=n=>n%1?1:0,L=$('link');put('room',h&&h.room,'°C',h&&dec(h.room));put('hr',h&&h.room,'°C',h&&dec(h.room));put('hc',h&&h.case,'°C');put('hv',h&&h.v,'V',1);
+ $('he').textContent=h?h.error||'Nessuno':'–';$('he').className='num md '+(h&&h.error?'bad':'');
+ const hot=h&&(h.step==='run'||h.step==='start'),busy=h&&!['off','cool'].includes(h.step);
+ if(pend&&h&&(pend.on?hot:!busy)){pend=null;say(h.step==='cool'?COOL:'')}
+ const mute=real&&H.status==='on'&&!H.s&&Date.now()-H.since>9000;
+ $('hst').textContent=h?STEP[h.step]:mute?'Non risponde: controlla il PIN':H.s?'Dati non aggiornati':LINK[H.status];$('hst').className='num md '+(hot?'heat':'');
+ $('hn').textContent=real&&H.name?'Riscaldatore '+H.name:real?'Riscaldatore':'Riscaldatore, esempio';
+ $('bt').textContent=real?(H.want?'Scollega':'Ricollega'):'Collega';
+ L.className=!real?'demo':h?'on':'off';L.lastElementChild.textContent=!real?'Prova, dati di esempio':h?'Riscaldatore collegato':'Riscaldatore non collegato';
+ $('on').disabled=!h||h.step!=='off'||!!h.error||!!pend;$('off').disabled=!busy||!!(pend&&!pend.on);
+ const T=h&&h.mode==='temp',q=h&&(T?h.target:h.level),v=draft==null?q:draft,ok=h&&h.mode!=='none'&&q!=null;
+ $('setl').textContent=T?'Impostata':'Potenza';put('setv',v==null?null:v,T?'°C':'/ '+(h?h.max:10));
+ $('dn').disabled=!ok||v<=(T?8:1);$('up').disabled=!ok||v>=(T?36:h.max);$('mL').disabled=$('mT').disabled=!h;
+ $('mL').setAttribute('aria-pressed',!!h&&h.mode==='level');$('mT').setAttribute('aria-pressed',!!T);
+}
+/* ---------- COMANDI ---------- */
+$('on').onclick=()=>$('ask').showModal();$('askN').onclick=()=>$('ask').close();
+$('askY').onclick=()=>{$('ask').close();if(!real)say('');command('on');draw()};
+$('off').onclick=()=>{if(!real)say(COOL);command('off');draw()};
+// i tocchi ravvicinati su + e − diventano un solo comando
+const nudge=n=>{const h=read().heater;if(!h)return;const T=h.mode==='temp',mode=h.mode;draft=Math.max(T?8:1,Math.min(T?36:h.max,(draft==null?(T?h.target:h.level):draft)+n));draw();clearTimeout(draftT);
+ draftT=setTimeout(async()=>{const v=draft,now=read().heater;if(now&&now.mode===mode)await command('set',v);if(draft===v)draft=null;draw()},real?900:0)};
+$('dn').onclick=()=>nudge(-1);$('up').onclick=()=>nudge(1);
+const mode=m=>{clearTimeout(draftT);draft=null;command('mode',m);draw()};
+$('mL').onclick=()=>mode('level');$('mT').onclick=()=>mode('temp');
+/* ---------- BLUETOOTH ---------- */
+function btError(e){
+ if(e.name==='NotFoundError')return'Nessun riscaldatore scelto. Se non compare, chiudi la sua app e controlla che il pannello sia acceso.';
+ if(e.name==='SecurityError'||e.name==='NotAllowedError')return self!==top?'Qui il Bluetooth è bloccato: apri la plancia dal suo indirizzo web, in Chrome.':'Permesso Bluetooth negato: abilitalo nelle impostazioni di Chrome.';
+ return'Collegamento non riuscito: '+e.message;
+}
+$('bt').onclick=async()=>{
+ if(real&&H.want){H.disconnect();real=false;pend=draft=null;save('bt',{id:''});say('Riscaldatore scollegato: resta come lo hai lasciato. Ora vedi di nuovo i dati di esempio.');return draw()}
+ if(!navigator.bluetooth)return say(/iPhone|iPad|Macintosh/.test(navigator.userAgent)?'Safari non permette il Bluetooth alle pagine web: per comandare il riscaldatore usa Chrome su Android.':'Questo browser non ha il Bluetooth: usa Chrome su Android, da un indirizzo https.');
+ say('');const was=real;
+ try{const p=H.choose();await p;real=true;save('bt',{id:H.dev.id});say('')}
+ catch(e){if(H.want){real=true;save('bt',{id:H.dev.id});H.retry()}else real=was;say(btError(e))}draw()};
+const lastBt=load('bt',{id:''}).id;
+if(lastBt)H.resume(lastBt).then(ok=>{if(!ok)say('Tocca Collega per ritrovare il riscaldatore.')},()=>{});
+if(lastBt&&navigator.bluetooth&&navigator.bluetooth.getDevices)navigator.bluetooth.getDevices().then(l=>{if(l.some(d=>d.id===lastBt)){real=true;draw()}},()=>{});
+/* ---------- SCHERMO E USO SENZA RETE ---------- */
+let lock;const wake=async()=>{try{if(cfg.wake&&navigator.wakeLock&&document.visibilityState==='visible')lock=await navigator.wakeLock.request('screen');else if(lock){lock.release();lock=null}}catch(e){}};
+document.addEventListener('visibilitychange',wake);wake();
+if('serviceWorker'in navigator&&self===top&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ---------- IMPOSTAZIONI E SIMULATORE ---------- */
+$('gear').onclick=()=>{$('cName').value=cfg.name;$('cCap').value=cfg.cap;$('cPin').value=cfg.pin;$('cWake').checked=cfg.wake;$('xS').value=sim.soc;$('xW').value=sim.water;$('xM').checked=sim.motor;$('xR').checked=sim.mains;$('xE').checked=sim.error;$('cMsg').textContent='';$('cfg').showModal()};
+$('cX').onclick=()=>$('cfg').close();
+$('cName').oninput=e=>{cfg.name=e.target.value;save('prova',cfg);draw()};
+$('cCap').oninput=e=>{const n=+e.target.value;if(n>=5&&n<=500){cfg.cap=n;save('prova',cfg);draw()}};
+$('cPin').oninput=e=>{if(/^\d{4}$/.test(e.target.value)){cfg.pin=e.target.value;save('prova',cfg)}};
+$('cWake').onchange=e=>{cfg.wake=e.target.checked;save('prova',cfg);wake()};
+for(const[i,k]of[['xS','soc'],['xW','water']])$(i).oninput=e=>{sim[k]=+e.target.value;draw()};
+for(const[i,k]of[['xM','motor'],['xR','mains'],['xE','error']])$(i).onchange=e=>{sim[k]=e.target.checked;
+ if(k==='error'&&!real&&sim.error&&(sim.step==='run'||sim.step==='start')){command('off');say('Errore E08: il riscaldatore si sta spegnendo da solo.')}draw()};
+const photo=u=>{$('photo').style.display=u?'block':'none';$('photo').style.backgroundImage=u?`url(${u})`:'';$('scene').style.display=u?'none':''};
+photo(load('foto',{u:''}).u);
+$('cPic').onchange=e=>{const file=e.target.files[0];if(!file)return;const u=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
+  const j=c.toDataURL('image/jpeg',.8);photo(j);$('cMsg').textContent=save('foto',{u:j})?'Foto impostata su questo dispositivo.':'Foto impostata, ma questo browser non riesce a conservarla.'};
+ im.onerror=()=>{$('cMsg').textContent='Questa immagine non si apre: prova con un JPEG.'};im.src=u};
+$('cNoPic').onclick=()=>{save('foto',{u:''});photo('');$('cPic').value=''};
+draw();
+}</script>
+</body>
+</html>
